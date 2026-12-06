@@ -242,8 +242,13 @@ def solve_case(data, model):
     rn_gbm = rank_norm([(r[0], r[3]) for r in rows])
     scored = []
     for gid, p_log, p_ridge, p_gbm in rows:
-        score = -(rn_log[gid] + rn_ridge[gid] + rn_gbm[gid])
-        p_mean = (p_log + p_ridge + p_gbm) / 3.0
+        # The GBM captures the nonlinear launch / staying-power
+        # interactions the two linear models miss (it alone ranked the
+        # launch-heavy breakouts of the weak dev cases high), so its
+        # rank counts three times in the blend, and the probability
+        # handed to the list-length choice weights it the same way.
+        score = -(rn_log[gid] + rn_ridge[gid] + 3.0 * rn_gbm[gid])
+        p_mean = (p_log + p_ridge + 3.0 * p_gbm) / 5.0
         scored.append((gid, p_mean, score))
     scored.sort(key=lambda x: (-x[2], x[0]))
     ranked = [(gid, p) for gid, p, _ in scored]
